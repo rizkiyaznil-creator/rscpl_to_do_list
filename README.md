@@ -107,6 +107,13 @@ Akses dilindungi **login** (autentikasi).
   BTO RM per bulan disetahunkan). Sensus mingguan manual dinonaktifkan. Bagian
   **"H. Rekam Medis"**: penjamin, 10 penyakit terbanyak RJ/RI, kunjungan per poli, pasien
   per ruang & per spesialis, operasi IBP per sub-spesialis, kematian & IGD DOA/DOE.
+- 📑 **Performa RS ← Laporan Dewan Pengawas (impor tahunan)** — `/performa/input` →
+  "Impor Laporan Tahunan (format Dewas)": file Excel laporan RS ke Dewas (data bulanan Jan–Des)
+  dibaca di browser, pratinjau + peringatan data janggal, lalu mengisi volume pelayanan, Barber-Johnson,
+  bagian Rekam Medis (per poli, per KSM, operasi), INM cuci tangan/APD, IKP, persalinan, grup baru
+  **I. Layanan unit & penunjang** dan **J. PPI**, riwayat RJ/RI/bedah multi-tahun (definisi Dewas), serta
+  BOR–NDR tahunan. RJ disamakan dengan definisi laporan RM (tanpa IGD & Pemkes PPDS). Bulan yang
+  sudah punya laporan RM tidak ditimpa; nilai yang sudah ada hanya ditimpa bila dipilih.
 - 🤝 **Kerjasama** (`/kerjasama`) — daftar PKS/MoU/MoA per tipe (Pendidikan, Operasional,
   Pelayanan, Penyediaan, Penelitian, Lainnya), satu kerjasama bisa **lebih dari satu mitra**
   (tripartit/multipihak). Data: mitra, jenis, nama pimpinan & kontak PIC mitra, bidang, masa,

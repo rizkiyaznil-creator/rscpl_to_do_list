@@ -226,12 +226,25 @@ export function aggregate(params, rows, period, index = indexRows(rows), opts = 
     // Hanya baris sesuai frekuensi parameter (data mingguan lama dari parameter
     // yang kini bulanan tidak ikut dihitung ganda).
     const type = p.freq === "WEEK" ? "WEEK" : "MONTH";
-    const rs = (index.get(p.code) || []).filter((r) => r.type === type && rowInPeriod(r, period));
+    const all = (index.get(p.code) || []).filter((r) => rowInPeriod(r, period));
+    let rs = all.filter((r) => r.type === type);
+    // Parameter mingguan (mis. IKP, persalinan) yang untuk suatu bulan hanya
+    // punya angka BULANAN (data lama/laporan Dewas): angka bulanan itu dipakai
+    // untuk bulan tersebut. Tidak berlaku di tampilan mingguan.
+    if (p.freq === "WEEK" && !period.week) {
+      const covered = new Set(rs.map((r) => monthOfWeek(r.start)));
+      rs = rs.concat(all.filter((r) => r.type === "MONTH" && !covered.has(r.start.slice(0, 7))));
+    }
     values[p.code] = combine(p.kind, rs);
     if (p.freq === "WEEK") weekRows.set(p.code, rs.filter((r) => r.type === "WEEK"));
   }
   let bj = barberJohnson(weekRows);
   if (opts.bjMonthly && BJ_DEFS.every((d) => bj[d.code] === null)) bj = bjFromMonthly(opts.bjMonthly, period) || bj;
+  // Tahun tanpa data bulanan sama sekali: indikator tahunan dari laporan lama.
+  if (opts.bjAnnual && period.gran === "year" && BJ_DEFS.every((d) => bj[d.code] == null)) {
+    const a = opts.bjAnnual.get(Number(period.key.slice(0, 4)));
+    if (a) bj = Object.fromEntries(BJ_DEFS.map((d) => [d.code, a[d.code] ?? null]));
+  }
   for (const d of BJ_DEFS) values[d.code] = bj[d.code] == null ? null : { v: bj[d.code] };
   return values;
 }
@@ -287,7 +300,13 @@ export const BJ_STATUS_TEXT = { good: "Ideal", warn: "Di luar rentang" };
 
 export function targetLabel(param) {
   if (param?.target === null || param?.target === undefined) return "—";
-  const t = param.kind === "SCORE" ? fmt(param.target, 2) : `${fmt(param.target, 0)}%`;
+  const sfx = ["‰", "%"].includes(param.unit) ? param.unit : "";
+  const t =
+    param.kind === "SCORE"
+      ? `${fmt(param.target, Number.isInteger(param.target) ? 0 : Number.isInteger(param.target * 10) ? 1 : 2)}${sfx}`
+      : param.kind === "COUNT"
+        ? `${fmt(param.target, 0)} ${param.unit || ""}`.trim()
+        : `${fmt(param.target, 0)}%`;
   return `${param.targetOp === "LTE" ? "≤" : "≥"} ${t}`;
 }
 

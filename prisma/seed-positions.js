@@ -321,7 +321,43 @@ async function upgradeRmParams(prisma) {
   if (count) console.log(`Sensus mingguan dinonaktifkan (${count} parameter) — Barber-Johnson dari laporan RM.`);
 }
 
-module.exports = { seedPositions, seedLogCategories, seedPerfParams, unlockOngoingWeeks, backfillCompletedAt, upgradeJadwalOkParams, upgradeRmParams };
+// Parameter tambahan dari Laporan Dewan Pengawas (layanan unit & PPI), bulanan,
+// diinput manual / impor laporan Dewas. Idempoten (hanya dibuat bila belum ada).
+const DEWAS_SOURCE = "Laporan Dewas / unit terkait";
+const DEWAS_PARAMS = [
+  // code, name, group, kind, unit, targetOp, target
+  ["icu", "Pasien ICU", "I", "COUNT", "pasien"],
+  ["picu", "Pasien PICU", "I", "COUNT", "pasien"],
+  ["nicu", "Pasien NICU", "I", "COUNT", "pasien"],
+  ["hd", "Pelayanan hemodialisa", "I", "COUNT", "tindakan"],
+  ["rehab", "Pelayanan rehabilitasi medik", "I", "COUNT", "pelayanan"],
+  ["transfusi", "Pelayanan transfusi darah", "I", "COUNT", "pelayanan"],
+  ["jenazah", "Pelayanan perawatan jenazah", "I", "COUNT", "jenazah"],
+  ["ambulans", "Pelayanan ambulans", "I", "COUNT", "pelayanan"],
+  ["gigi_mulut", "Pasien rawat jalan gigi & mulut", "I", "COUNT", "pasien"],
+  ["mcu", "Medical check up (MCU)", "I", "COUNT", "pasien"],
+  ["etik", "Pelanggaran etik & disiplin", "I", "COUNT", "kasus", "LTE", 0],
+  ["vap", "Ventilator Associated Pneumonia (VAP)", "J", "SCORE", "‰", "LTE", 5.8],
+  ["isk", "Infeksi Saluran Kemih (ISK)", "J", "SCORE", "‰", "LTE", 4.7],
+  ["ido", "Infeksi Daerah Operasi (IDO)", "J", "SCORE", "%", "LTE", 2],
+  ["iadp", "Infeksi Aliran Darah Perifer (IADP)", "J", "SCORE", "‰", "LTE", 3.5],
+  ["plebitis", "Plebitis", "J", "SCORE", "‰", "LTE", 5],
+];
+async function upgradeDewasParams(prisma) {
+  const last = await prisma.perfParam.aggregate({ _max: { order: true } });
+  let order = (last._max.order ?? 0) + 1;
+  let made = 0;
+  for (const [code, name, group, kind, unit, targetOp = null, target = null] of DEWAS_PARAMS) {
+    if (await prisma.perfParam.findUnique({ where: { code } })) continue;
+    await prisma.perfParam.create({
+      data: { code, name, group, freq: "MONTH", kind, unit, source: DEWAS_SOURCE, targetOp, target, order: order++ },
+    });
+    made++;
+  }
+  if (made) console.log(`Parameter Layanan unit & PPI dibuat: ${made}.`);
+}
+
+module.exports = { seedPositions, seedLogCategories, seedPerfParams, unlockOngoingWeeks, backfillCompletedAt, upgradeJadwalOkParams, upgradeRmParams, upgradeDewasParams };
 
 if (require.main === module) {
   const prisma = new PrismaClient();
@@ -332,6 +368,7 @@ if (require.main === module) {
     .then(() => backfillCompletedAt(prisma))
     .then(() => upgradeJadwalOkParams(prisma))
     .then(() => upgradeRmParams(prisma))
+    .then(() => upgradeDewasParams(prisma))
     .catch((e) => {
       console.error(e);
       process.exit(1);

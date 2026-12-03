@@ -120,6 +120,8 @@ export const PERF_GROUPS = {
   E: "Keuangan",
   F: "SDM & Pendidikan",
   G: "Kamar Operasi (IBP)",
+  I: "Layanan unit & penunjang",
+  J: "Pencegahan & pengendalian infeksi (PPI)",
 };
 
 // Sumber data otomatis parameter Performa RS.

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import RmUploadPanel from "@/components/RmUploadPanel";
+import DewasImportPanel from "@/components/DewasImportPanel";
 import TopBar from "@/components/TopBar";
 import { StatusChip } from "@/components/PerfCharts";
 import { PERF_GROUPS, PERF_AUTO_LABELS } from "@/lib/constants";
@@ -149,6 +150,7 @@ export default function PerformaInput({ currentUser }) {
         </div>
 
         <RmUploadPanel onSaved={load} />
+        <DewasImportPanel onSaved={load} />
         <ImportPanel onImported={load} />
 
         {errors.length > 0 && (

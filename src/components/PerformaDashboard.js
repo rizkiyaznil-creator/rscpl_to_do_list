@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import { BarChart, LineChart, Legend, StatusChip, ChartScroll } from "@/components/PerfCharts";
-import { ROLES } from "@/lib/constants";
+import { ROLES, PERF_GROUPS } from "@/lib/constants";
 import { todayKey, formatWeekRange } from "@/lib/logdate";
 import {
   GRANS,
@@ -319,7 +319,7 @@ export default function PerformaDashboard({ currentUser }) {
                 <h3 className="ct">B. Efisiensi rawat inap (Barber-Johnson)</h3>
                 <p className="cs">
                   {data.period.label}
-                  {data.bjSource === "RM" && " · dari laporan Rekam Medis (BTO disetahunkan)"}
+                  {data.bjSource === "RM" && " · dari laporan bulanan Rekam Medis / Dewas (BTO disetahunkan)"}
                 </p>
                 <table className="t2 clickable">
                   <thead><tr><th>Indikator</th><th className="n">Nilai</th><th>Ideal</th><th>Status</th></tr></thead>
@@ -386,28 +386,36 @@ export default function PerformaDashboard({ currentUser }) {
               <OkSection gran={gran} periodKey={key} />
               <RmSection gran={gran} periodKey={key} />
 
-              {params.some((p) => !["A", "B", "C", "D", "G"].includes(p.group)) && (
-                <section className="pf-card">
-                  <h3 className="ct">Parameter lainnya</h3>
-                  <p className="cs">{data.period.label}</p>
-                  <table className="t2 clickable">
-                    <thead><tr><th>Parameter</th><th className="n">Nilai</th><th>Target</th><th>Status</th></tr></thead>
-                    <tbody>
-                      {params.filter((p) => !["A", "B", "C", "D", "G"].includes(p.group)).map((p) => {
-                        const s = targetStatus(p, v(p.code));
-                        return (
-                          <tr key={p.code} onClick={() => setDetail(p.code)}>
-                            <td>{p.name}</td>
-                            <td className="n">{show(p.code)}</td>
-                            <td>{targetLabel(p)}</td>
-                            <td><StatusChip status={s} text={STATUS_TEXT[s]} /></td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </section>
-              )}
+              {/* Grup tambahan (mis. I. Layanan unit, J. PPI, E/F) — satu kartu per grup. */}
+              {[...new Set(params.filter((p) => !["A", "B", "C", "D", "G"].includes(p.group)).map((p) => p.group))]
+                .sort()
+                .map((g) => (
+                  <section key={g} className="pf-card">
+                    <h3 className="ct">
+                      {g}. {PERF_GROUPS[g] || "Parameter lainnya"}
+                    </h3>
+                    <p className="cs">{data.period.label}</p>
+                    <table className="t2 clickable">
+                      <thead><tr><th>Parameter</th><th className="n">Nilai</th><th>Target</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {groupParams(g).map((p) => {
+                          const s = targetStatus(p, v(p.code));
+                          return (
+                            <tr key={p.code} onClick={() => setDetail(p.code)}>
+                              <td>{p.name}</td>
+                              <td className="n">
+                                {show(p.code)}
+                                {p.kind === "SCORE" && p.unit && v(p.code) != null ? ` ${p.unit}` : ""}
+                              </td>
+                              <td>{p.target != null ? targetLabel(p) : "—"}</td>
+                              <td>{p.target != null ? <StatusChip status={s} text={STATUS_TEXT[s]} /> : ""}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </section>
+                ))}
             </div>
           </div>
         )}

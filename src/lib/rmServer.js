@@ -53,7 +53,9 @@ export function cleanReport(r) {
   };
   if (!rj?.total && !igd?.total && !ri?.total) return null;
   const modified = r.modified && !Number.isNaN(Date.parse(r.modified)) ? new Date(r.modified) : null;
-  return { bulan: r.bulan, file: t(r.file, 200), modified, data: { rj, igd, ri } };
+  // sumber: "RM" (laporan Rekam Medis) | "DEWAS" | "DEWAS_RIWAYAT"; catatan = keterangan definisi.
+  const sumber = ["DEWAS", "DEWAS_RIWAYAT"].includes(r.sumber) ? r.sumber : undefined;
+  return { bulan: r.bulan, file: t(r.file, 200), modified, data: { rj, igd, ri, ...(sumber && { sumber, catatan: t(r.catatan, 300) }) } };
 }
 
 const find = (xs, re) => (xs || []).find((x) => re.test(x.nama))?.jumlah ?? null;
@@ -111,6 +113,17 @@ export async function loadRmMonthly(fromYm) {
     map.set(r.month.toISOString().slice(0, 7), {
       bor: ri.bor, alos: ri.los, toi: ri.toi, btoBulan: ri.btoBulan, ndr: ri.ndr, gdr: ri.gdr, n: ri.total || 0,
     });
+  }
+  return map;
+}
+
+// Barber-Johnson tahunan dari laporan lama (PerfAnnual): Map tahun -> { bor, alos, ... }.
+export async function loadBjAnnual() {
+  const rows = await prisma.perfAnnual.findMany();
+  const map = new Map();
+  for (const r of rows) {
+    if (!map.has(r.year)) map.set(r.year, {});
+    map.get(r.year)[r.code] = r.value;
   }
   return map;
 }

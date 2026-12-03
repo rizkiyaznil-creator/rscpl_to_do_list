@@ -510,3 +510,16 @@ model KerjasamaReminder {
 
   @@unique([kerjasamaId, kind])
 }
+
+// Indikator tahunan dari laporan lama (mis. Barber-Johnson 2017–2022 di
+// laporan Dewan Pengawas) untuk tahun yang tidak punya data bulanan.
+model PerfAnnual {
+  id        Int      @id @default(autoincrement())
+  year      Int
+  code      String // bor | alos | toi | bto | gdr | ndr
+  value     Float
+  source    String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([year, code])
+}

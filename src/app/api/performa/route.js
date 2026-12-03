@@ -2,7 +2,7 @@ import { getSession } from "@/lib/auth";
 import { canInputPerforma } from "@/lib/constants";
 import { todayKey } from "@/lib/logdate";
 import { loadParams, loadRows } from "@/lib/perfServer";
-import { loadRmMonthly } from "@/lib/rmServer";
+import { loadRmMonthly, loadBjAnnual } from "@/lib/rmServer";
 import {
   GRANS,
   isValidPeriodKey,
@@ -36,13 +36,15 @@ export async function GET(request) {
   const baseGran = gran === "multi" ? "year" : gran;
   const year = Number(key.slice(0, 4));
   // Muat data cukup untuk tren & perbandingan multi-tahun (maks. 5 tahun ke belakang).
-  const [params, rows, bjMonthly] = await Promise.all([
+  const [params, rows, bjMonthly, bjAnnual] = await Promise.all([
     loadParams(),
     loadRows(`${year - 5}-01-01`),
     loadRmMonthly(`${year - 5}-01`),
+    loadBjAnnual(),
   ]);
-  // Barber-Johnson dari laporan Rekam Medis bila sensus mingguan tidak dipakai.
-  const opts = { bjMonthly };
+  // Barber-Johnson dari laporan Rekam Medis bila sensus mingguan tidak dipakai;
+  // tahun tanpa data bulanan memakai angka tahunan laporan lama (Dewas).
+  const opts = { bjMonthly, bjAnnual };
 
   const period = makePeriod(baseGran, key);
   const prevKey = shiftPeriod(baseGran, key, -1);

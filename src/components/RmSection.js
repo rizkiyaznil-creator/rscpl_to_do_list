@@ -10,7 +10,7 @@ import { opsPerKsm } from "@/lib/rmKsm";
 // Medis untuk periode terpilih (beberapa bulan dijumlahkan).
 
 const monthLabel = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
-const pct = (n, d) => (d > 0 ? (n / d) * 100 : null);
+const pct = (n, d) => (n != null && d > 0 ? (n / d) * 100 : null);
 const fmtPct = (v) => (v == null ? "—" : v > 0 && v < 0.05 ? "<0,1%" : `${fmt(v, 1)}%`);
 const PENJAMIN = [
   ["bpjs", "BPJS Kesehatan", "#2a78d6"],
@@ -43,21 +43,24 @@ function merge(lists, keyFn = (x) => x.nama.toLowerCase()) {
 
 function combine(reports) {
   const s = (f) => reports.reduce((a, r) => a + (f(r.data) || 0), 0);
+  // Jumlah yang hanya bermakna bila setidaknya satu laporan memuatnya (laporan
+  // Dewas tidak memuat mis. jumlah meninggal / pasien baru) -> null = "—".
+  const so = (f) => (reports.some((r) => typeof f(r.data) === "number") ? s(f) : null);
   const pj = {};
   for (const [k] of PENJAMIN) pj[k] = s((d) => d.rj?.penjamin?.[k]);
-  const keluar = (re) => s((d) => (d.igd?.caraKeluar || []).find((c) => re.test(c.nama))?.jumlah);
+  const keluar = (re) => so((d) => (d.igd?.caraKeluar || []).find((c) => re.test(c.nama))?.jumlah);
   return {
     rj: s((d) => d.rj?.total),
-    baru: s((d) => d.rj?.baru),
+    baru: so((d) => d.rj?.baru),
     pmks: s((d) => d.rj?.pmksPpds),
     igd: s((d) => d.igd?.total),
     igdRanap: keluar(/rawat inap/i),
     igdDoa: keluar(/^DOA/i),
     igdDoe: keluar(/^DOE/i),
     ri: s((d) => d.ri?.total),
-    mati: s((d) => d.ri?.meninggal),
-    paps: s((d) => d.ri?.paps),
-    dirujuk: s((d) => d.ri?.dirujuk),
+    mati: so((d) => d.ri?.meninggal),
+    paps: so((d) => d.ri?.paps),
+    dirujuk: so((d) => d.ri?.dirujuk),
     ibp: s((d) => d.rj?.ibp?.total),
     penjamin: pj,
     poli: merge(reports.map((r) => r.data.rj?.perPoli)),
@@ -89,6 +92,7 @@ function Bars({ items, max = 10 }) {
 }
 
 function TopTable({ items }) {
+  if (!items.length) return <p className="muted-sm">Tidak tersedia untuk periode ini (laporan Dewas tidak memuat data diagnosis).</p>;
   return (
     <table className="t2">
       <thead><tr><th>Diagnosis</th><th>ICD-10</th><th className="n">Kasus</th></tr></thead>
@@ -264,7 +268,14 @@ export default function RmSection({ gran, periodKey }) {
           )}
           <div className="rm-meta">
             Sumber:{" "}
-            {reports.map((r) => `${monthLabel(r.month)} — ${r.sourceFile || "?"}`).join("; ")}
+            {Object.entries(
+              reports.reduce((m, r) => ((m[r.sourceFile || "?"] ||= []).push(monthLabel(r.month)), m), {}),
+            )
+              .map(([f, ms]) => `${f} (${ms.length > 2 ? `${ms[0]} – ${ms.at(-1)}` : ms.join(", ")})`)
+              .join("; ")}
+            {[...new Set(reports.map((r) => r.data?.catatan).filter(Boolean))].map((t) => (
+              <div key={t}>ℹ {t}</div>
+            ))}
             {c.pmks > 0 && ` · Pasien PMKS/PPDS (di luar kunjungan RJ): ${fmt(c.pmks, 0)}`}
           </div>
         </>
