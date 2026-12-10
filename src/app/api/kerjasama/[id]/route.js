@@ -8,6 +8,7 @@ import {
   KS_INCLUDE,
   serializeKs,
   ksDenied,
+  ksReadOnly,
   ksUnauth,
   ksBad,
 } from "@/lib/kerjasamaServer";
@@ -25,7 +26,7 @@ export async function PUT(request, { params }) {
   const session = await getSession();
   if (!session) return ksUnauth();
   const { org, access } = await getKsAccess(session);
-  if (!access.input) return ksDenied();
+  if (!access.input) return access.view ? ksReadOnly() : ksDenied();
   const { id } = await params;
   const ks = await loadOne(id);
   if (!ks) return ksBad("Kerjasama tidak ditemukan.", 404);
@@ -70,7 +71,7 @@ export async function DELETE(request, { params }) {
   const session = await getSession();
   if (!session) return ksUnauth();
   const { access } = await getKsAccess(session);
-  if (!access.input) return ksDenied();
+  if (!access.input) return access.view ? ksReadOnly() : ksDenied();
   const { id } = await params;
   const ks = await loadOne(id);
   if (!ks) return ksBad("Kerjasama tidak ditemukan.", 404);

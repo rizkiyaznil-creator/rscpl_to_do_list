@@ -8,6 +8,7 @@ import {
   KS_INCLUDE,
   serializeKs,
   ksDenied,
+  ksReadOnly,
   ksUnauth,
   ksBad,
   todayKey,
@@ -21,7 +22,7 @@ export async function POST(request, { params }) {
   const session = await getSession();
   if (!session) return ksUnauth();
   const { org, access } = await getKsAccess(session);
-  if (!access.input) return ksDenied();
+  if (!access.input) return access.view ? ksReadOnly() : ksDenied();
   const { id } = await params;
   const ks = await prisma.kerjasama.findUnique({ where: { id: Number(id) }, include: { mitra: true, evaluasi: true } });
   if (!ks) return ksBad("Kerjasama tidak ditemukan.", 404);

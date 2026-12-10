@@ -11,6 +11,7 @@ import {
   KS_INCLUDE,
   serializeKs,
   ksDenied,
+  ksReadOnly,
   ksUnauth,
 } from "@/lib/kerjasamaServer";
 import { mitraNames } from "@/lib/kerjasama";
@@ -32,7 +33,7 @@ export async function POST(request) {
   const session = await getSession();
   if (!session) return ksUnauth();
   const { org, access } = await getKsAccess(session);
-  if (!access.input) return ksDenied();
+  if (!access.input) return access.view ? ksReadOnly() : ksDenied();
   const body = await request.json().catch(() => null);
   const parsed = parseKsInput(body, { lengkap: true });
   if (parsed.error) return Response.json({ error: parsed.error }, { status: 400 });

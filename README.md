@@ -118,7 +118,8 @@ Akses dilindungi **login** (autentikasi).
   Pelayanan, Penyediaan, Penelitian, Lainnya), satu kerjasama bisa **lebih dari satu mitra**
   (tripartit/multipihak). Data: mitra, jenis, nama pimpinan & kontak PIC mitra, bidang, masa,
   periode evaluasi wajib (1/3/6/12 bulan), isi ringkas, nomor & link dokumen. Dilihat oleh
-  Direktur, Wadir, Kepala SPI, Admin & unit Kerja Sama. Input Staf Kerja Sama (termasuk usulan
+  Direktur, Wadir, Kepala SPI, Admin & unit Kerja Sama; seluruh Manajer & Koordinator bidang lain
+  dapat melihat data final saja (kartu Dashboard ringkas, tanpa alarm). Input Staf Kerja Sama (termasuk usulan
   perubahan & hasil evaluasi) **diverifikasi Koordinator/Manajer Kerja Sama** sebelum final.
   Alarm evaluasi (H-14 & terlambat) dan masa akhir (H-90, H-30, berakhir) di lonceng, kartu
   Dashboard, dan **email harian** ke Manajer & Koordinator (CC Wadir pembina; tiap alarm sekali).

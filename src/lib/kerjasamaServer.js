@@ -6,7 +6,9 @@ import { isHttpUrl, todayKey } from "@/lib/logdate";
 import { KS_TIPE_LABEL, KS_JENIS_MITRA_LABEL, KS_EVAL_BULAN, KS_HASIL_LABEL, KS_REKOMENDASI_LABEL, mitraNames, toYmd, ksAlarms, ksStatus } from "@/lib/kerjasama";
 
 // ── Hak akses menu Kerjasama ──
-// Lihat   : Admin, Direktur, Wadir, Kepala SPI, unit Kerja Sama (Manajer, Koordinator, Staf).
+// Lihat   : Admin, Direktur, Wadir, Kepala SPI, unit Kerja Sama (Manajer, Koordinator, Staf),
+//           dan seluruh Manajer & Koordinator bidang lain (hanya data final, lihat saja,
+//           kartu Dashboard versi ringkas tanpa daftar alarm).
 // Input   : Admin & unit Kerja Sama. Input Staf perlu verifikasi.
 // Verifikasi / input final: Admin, Manajer Kerja Sama dan Marketing, Koordinator Kerja Sama.
 const SPI_BIDANG = "Satuan Pengawas Internal";
@@ -24,12 +26,13 @@ export function ksAccess(org, session) {
   const admin = session.role === ROLES.ADMIN;
   const p = positionOf(org, session.id);
   const unit = ksUnitRole(p);
-  const view =
-    admin ||
-    Boolean(unit) ||
-    (p && (p.level === "DIREKTUR" || p.level === "WADIR" || (p.level === "KEPALA" && p.bidang === SPI_BIDANG)));
+  const pimpinan = admin || (p && (p.level === "DIREKTUR" || p.level === "WADIR" || (p.level === "KEPALA" && p.bidang === SPI_BIDANG)));
+  // Manajer & Koordinator di luar unit Kerja Sama: lihat saja, tampilan ringkas.
+  const ringkas = !pimpinan && !unit && Boolean(p && (p.level === "MANAJER" || p.level === "KOORDINATOR"));
+  const view = pimpinan || Boolean(unit) || ringkas;
   return {
     view: Boolean(view),
+    ringkas,
     unit, // MANAJER | KOORDINATOR | STAF | null
     input: admin || Boolean(unit),
     verify: admin || unit === "MANAJER" || unit === "KOORDINATOR",
@@ -184,7 +187,10 @@ export const ksTitle = (k) => mitraNames(k).slice(0, 120);
 export { todayKey };
 
 export const ksDenied = () =>
-  Response.json({ error: "Menu Kerjasama hanya untuk Direktur, Wadir, Kepala SPI, Admin, dan unit Kerja Sama." }, { status: 403 });
+  Response.json({ error: "Menu Kerjasama hanya untuk Direktur, Wadir, Kepala SPI, Admin, serta Manajer & Koordinator." }, { status: 403 });
+// Boleh melihat tetapi tidak boleh mengubah (mis. Manajer/Koordinator bidang lain).
+export const ksReadOnly = () =>
+  Response.json({ error: "Data kerjasama hanya dapat ditambah/diubah oleh unit Kerja Sama. Anda dapat melihat saja." }, { status: 403 });
 export const ksUnauth = () => Response.json({ error: "Sesi login Anda telah berakhir. Silakan login ulang." }, { status: 401 });
 export const ksBad = (error, status = 400) => Response.json({ error }, { status });
 
@@ -246,7 +252,9 @@ export async function ksDashboard(session, org) {
     akanBerakhir: ids(/^END_|^ENDED/),
     evaluasi: ids(/^EVAL_(LATE|H14)/),
     pending: access.input ? await countPending() : null,
-    alarms: alarms.slice(0, 5).map(({ kind, ...a }) => a),
+    // Manajer & Koordinator bidang lain: kartu ringkas tanpa daftar alarm.
+    ringkas: access.ringkas,
+    alarms: access.ringkas ? [] : alarms.slice(0, 5).map(({ kind, ...a }) => a),
   };
 }
 
